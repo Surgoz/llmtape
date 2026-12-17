@@ -14,18 +14,20 @@ jobs:
     env:
       LLMTAPE_MODE: replay
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           python-version: "3.13"
-      - name: Install package and dev dependencies
-        run: uv pip install --system -e ".[dev]"
+      - name: Create venv and install package with dev dependencies
+        run: |
+          uv venv
+          uv pip install -e ".[dev]"
       - name: Lint, typecheck, and test offline
         run: |
-          uv run ruff check .
-          uv run mypy
-          uv run coverage run -m pytest
-          uv run coverage report -m --fail-under=85
+          uv run --no-sync ruff check .
+          uv run --no-sync mypy
+          uv run --no-sync coverage run -m pytest
+          uv run --no-sync coverage report -m --fail-under=85
 
   publish:
     needs: verify
@@ -36,8 +38,8 @@ jobs:
     permissions:
       id-token: write # PyPI Trusted Publishing (OIDC)
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
       - name: Build sdist and wheel
         run: uv build
       - name: Check distribution metadata
