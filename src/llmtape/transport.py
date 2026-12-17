@@ -26,6 +26,20 @@ HAS_HTTPX2: bool = _httpx2 is not None
 _WIRE_HEADERS = frozenset({"content-encoding", "content-length", "transfer-encoding"})
 
 
+def _close_quietly(downstream: object) -> None:
+    """Close a downstream transport if it supports it (duck-typed, never fatal)."""
+    closer = getattr(downstream, "close", None)
+    if callable(closer):
+        closer()
+
+
+async def _aclose_quietly(downstream: object) -> None:
+    """Close an async downstream transport if it supports it."""
+    closer = getattr(downstream, "aclose", None)
+    if callable(closer):
+        await closer()
+
+
 @overload
 def _rebuild_request(request: httpx.Request, body: bytes) -> httpx.Request: ...
 
@@ -119,7 +133,7 @@ class TapeTransport(httpx.BaseTransport):
         return _build_raw_response(rebuilt, live.status_code, live.headers, raw_body)
 
     def close(self) -> None:
-        self._downstream.close()
+        _close_quietly(self._downstream)
 
 
 class AsyncTapeTransport(httpx.AsyncBaseTransport):
@@ -150,7 +164,7 @@ class AsyncTapeTransport(httpx.AsyncBaseTransport):
         return _build_raw_response(rebuilt, live.status_code, live.headers, raw_body)
 
     async def aclose(self) -> None:
-        await self._downstream.aclose()
+        await _aclose_quietly(self._downstream)
 
 
 if _httpx2 is not None:
@@ -185,7 +199,7 @@ if _httpx2 is not None:
             return _build_raw_response(rebuilt, live.status_code, live.headers, raw_body)
 
         def close(self) -> None:
-            self._downstream.close()
+            _close_quietly(self._downstream)
 
     class AsyncHttpx2TapeTransport(_httpx2.AsyncBaseTransport):
         """Asynchronous ``httpx2`` transport."""
@@ -217,4 +231,4 @@ if _httpx2 is not None:
             return _build_raw_response(rebuilt, live.status_code, live.headers, raw_body)
 
         async def aclose(self) -> None:
-            await self._downstream.aclose()
+            await _aclose_quietly(self._downstream)

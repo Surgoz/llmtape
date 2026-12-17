@@ -8,6 +8,8 @@ Pytest-native · provider-agnostic · privacy-first · zero API spend in CI.
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
+![llmtape demo: record once, then replay offline](docs/demo.gif)
+
 Testing LLM features shouldn't require an API key in CI, a $200/month test bill, or sending customer prompts to a third-party dashboard.
 
 `llmtape` records a real exchange with an LLM provider **once**, scrubs secrets, and stores it as a human-readable JSON **cassette**. From then on, your tests replay it — **no network, no bill, no flakes, no data leaving your machine**.
@@ -56,6 +58,12 @@ Requires Python 3.10+. Ships a `py.typed` marker for full type checking.
 ## Quickstart (pure Python)
 
 Works with any `httpx`-based client (`openai`, `anthropic`, `httpx` itself):
+
+```bash
+git clone https://github.com/rakeshaipro/llmtape.git && cd llmtape
+uv pip install -e ".[dev]"
+python examples/demo.py       # record once, then replay offline — no API key needed
+```
 
 ```python
 from pathlib import Path

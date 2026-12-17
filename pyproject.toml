@@ -28,6 +28,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
+demo = ["pillow>=10.0"]
 dev = [
     "pytest>=8.0",
     "coverage>=7.6",

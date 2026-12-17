@@ -54,8 +54,8 @@ Program favors *usage, adoption, ecosystem importance, active maintenance*. This
 - [x] Packaging: `pyproject.toml` (hatchling), Python ≥3.10, typed (`py.typed`)
 - [x] CI workflow: GitHub Actions matrix (3.10–3.14, uv), ruff + strict mypy + offline pytest with branch coverage
 - [x] PyPI Trusted Publishing release workflow (`.github/workflows/release.yml`, triggered on `v*` tags)
-- [ ] Docs: README + quickstart + CONTRIBUTING + ROADMAP written; record demo GIF
-- [ ] Seed good-first-issues once GitHub repo is public
+- [x] Docs: README + quickstart + CONTRIBUTING + ROADMAP written; record demo GIF (`docs/demo.gif`, generated from real output by `scripts/make_demo.py`)
+- [x] Seed good-first-issues (6 issues: Gemini support, requests adapter, cassette expiry warning, body-hash matching, framework recipe guides, fault injection)
 
 ### Phase 1 — MVP *(weeks 1–3)*
 - [x] Core: sync/async transport interception for `openai` + `anthropic` SDKs (both `httpx` and `httpx2` backends)

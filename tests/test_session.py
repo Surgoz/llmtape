@@ -133,6 +133,37 @@ def test_gzip_response_does_not_double_decode_on_replay(tmp_path: Path) -> None:
         assert resp.json() == {"message": "compressed"}
 
 
+class _ForbiddenTransport(httpx.BaseTransport):
+    """Raises if a replay ever reaches the network."""
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        raise AssertionError(f"replay must not call the network: {request.url}")
+
+    def close(self) -> None:
+        return None
+
+
+def test_replay_never_touches_the_downstream_transport(tmp_path: Path) -> None:
+    path = tmp_path / "offline.json"
+    with llmtape.use(path, transport=_json_downstream({"ok": True})):
+        httpx.get("https://api.example.com/offline")
+
+    with llmtape.use(path, mode="replay", transport=_ForbiddenTransport()):
+        resp = httpx.get("https://api.example.com/offline")
+    assert resp.json() == {"ok": True}
+
+
+def test_downstream_without_close_method_is_tolerated(tmp_path: Path) -> None:
+    class _NoCloseTransport:
+        def handle_request(self, request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, json={"ok": True})
+
+    path = tmp_path / "noclose.json"
+    with llmtape.use(path, transport=_NoCloseTransport()):  # type: ignore[arg-type]
+        resp = httpx.get("https://api.example.com/noclose")
+    assert resp.json() == {"ok": True}
+
+
 def test_global_patch_restored_after_exception_and_nested_rejected(tmp_path: Path) -> None:
     original_sync = httpx.Client.__init__
     with (
