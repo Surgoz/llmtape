@@ -1,0 +1,43 @@
+# llmtape cassette format (version 1)
+
+Cassettes are UTF-8 JSON files, designed to be reviewed in pull requests and committed alongside tests.
+
+## Top-level object
+
+| Field | Type | Description |
+|---|---|---|
+| `version` | integer | Schema version. Currently `1`. Unknown versions are rejected on load. |
+| `interactions` | array | Ordered list of recorded request/response exchanges. |
+
+## Interaction object
+
+| Field | Type | Description |
+|---|---|---|
+| `recorded_at` | string | ISO-8601 UTC timestamp when the live exchange was captured. |
+| `request` | object | Scrubbed outgoing request. |
+| `response` | object | Scrubbed (and optionally normalized) provider response. |
+
+### Request / response bodies
+
+Both `request` and `response` carry:
+
+- `headers`: object mapping lowercase header names to values. Credential headers (`authorization`, `x-api-key`, `cookie`, etc.) are stored as `"<REDACTED>"`. Volatile response headers (`date`, `x-request-id`, `content-length`, rate-limit headers, etc.) are omitted.
+- `body_type`: `"json"`, `"text"`, or `"base64"`.
+- `body`:
+  - `"json"` — parsed JSON value, serialized with 2-space indentation in the cassette and compact separators on replay.
+  - `"text"` — UTF-8 string (used for SSE streams such as `text/event-stream`).
+  - `"base64"` — base64-encoded bytes for non-UTF-8 payloads.
+
+### Normalization rules
+
+By default, only top-level response metadata is normalized:
+
+- `id` (string) → `"<normalized-id>"`
+- `created`, `created_at`, `updated_at` (numeric) → `1700000000`
+- `system_fingerprint` (string) → `"<normalized-fingerprint>"`
+
+Nested fields (including `tool_calls[].id`) are **not** rewritten, because applications may send them back in subsequent turns.
+
+## Replay semantics
+
+Interactions are consumed sequentially per session. The default matcher compares HTTP `method` and canonical `url` (scheme, host, path, sorted query string). `new_episodes` mode reuses matching recorded interactions and appends unmatched requests.
